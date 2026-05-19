@@ -26,7 +26,18 @@ pub fn set(plaintext: &str) -> Result<()> {
     let cfg = Config { password_hash: hash };
     let s = toml::to_string_pretty(&cfg)?;
     let path = config_file()?;
-    std::fs::write(&path, s).with_context(|| format!("write {:?}", path))?;
+    // 0o600: only the user can read the argon2 hash file.
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&path)
+        .with_context(|| format!("open {:?}", path))?;
+    f.write_all(s.as_bytes())
+        .with_context(|| format!("write {:?}", path))?;
     Ok(())
 }
 

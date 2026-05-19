@@ -49,7 +49,20 @@ pub fn write(s: &Session) -> Result<()> {
     let path = session_file()?;
     let tmp = path.with_extension("toml.tmp");
     let body = toml::to_string_pretty(s)?;
-    std::fs::write(&tmp, body).with_context(|| format!("write {:?}", tmp))?;
+    // 0o600: session file holds the enforcer PID and allowlisted URLs. Only
+    // the owning user should be able to read it (or kill -9 the enforcer).
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(&tmp)
+        .with_context(|| format!("open {:?}", tmp))?;
+    f.write_all(body.as_bytes())
+        .with_context(|| format!("write {:?}", tmp))?;
+    drop(f);
     std::fs::rename(&tmp, &path).with_context(|| format!("rename {:?}", path))?;
     Ok(())
 }

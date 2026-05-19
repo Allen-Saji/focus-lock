@@ -1,1 +1,19 @@
+# Rust build artifacts
 /target
+
+# Internal docs not for public distribution
+/SECURITY_AUDIT.md
+
+# Environment files
+.env
+.env.*
+*.env
+
+# Editor / IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

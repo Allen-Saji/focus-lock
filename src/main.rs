@@ -19,6 +19,7 @@ fn main() -> Result<()> {
         Command::Status => cli::cmd_status(),
         Command::Unlock => cli::cmd_unlock(),
         Command::Setup => cli::cmd_setup(),
+        Command::Teardown => cli::cmd_teardown(),
         Command::Enforce => enforcer::run(),
         Command::Overlay => overlay::run(),
         Command::SetPassword => cli::cmd_set_password(),

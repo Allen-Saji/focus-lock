@@ -24,6 +24,8 @@ pub enum Command {
     Unlock,
     /// One-time setup: edit Brave .desktop launcher to expose CDP port
     Setup,
+    /// Remove the Brave .desktop override installed by `setup`
+    Teardown,
     /// (internal) run the enforcer loop
     #[command(hide = true, name = "_enforce")]
     Enforce,
@@ -163,6 +165,10 @@ pub fn cmd_unlock() -> Result<()> {
 
 pub fn cmd_setup() -> Result<()> {
     setup::install_desktop_override()
+}
+
+pub fn cmd_teardown() -> Result<()> {
+    setup::remove_desktop_override()
 }
 
 pub fn cmd_set_password() -> Result<()> {

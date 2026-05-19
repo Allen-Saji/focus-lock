@@ -14,6 +14,48 @@ const SYSTEM_DESKTOPS: &[&str] = &[
 
 const PORT_FLAG: &str = "--remote-debugging-port=9222";
 
+pub fn remove_desktop_override() -> Result<()> {
+    let local_apps = dirs::data_local_dir()
+        .context("XDG data_local_dir")?
+        .join("applications");
+
+    let candidates = ["brave-browser.desktop", "com.brave.Browser.desktop"];
+    let mut removed_any = false;
+    for name in candidates {
+        let path = local_apps.join(name);
+        if !path.exists() {
+            continue;
+        }
+        let raw = std::fs::read_to_string(&path).with_context(|| format!("read {:?}", path))?;
+        // Only remove files we installed: must contain our port flag.
+        if !raw.contains(PORT_FLAG) {
+            println!(
+                "skipped {:?}: present but does not contain {} (looks hand-edited; leaving it alone)",
+                path, PORT_FLAG
+            );
+            continue;
+        }
+        std::fs::remove_file(&path).with_context(|| format!("rm {:?}", path))?;
+        println!("removed {:?}", path);
+        removed_any = true;
+    }
+
+    if !removed_any {
+        println!("nothing to do: no focus-lock-installed Brave override found in {:?}", local_apps);
+        return Ok(());
+    }
+
+    let _ = std::process::Command::new("update-desktop-database")
+        .arg(&local_apps)
+        .status();
+
+    println!("close Brave and re-launch it to drop the --remote-debugging-port=9222 flag.");
+    println!();
+    println!("to also remove your password and session data, run:");
+    println!("  rm -rf ~/.config/focus-lock ~/.local/state/focus-lock");
+    Ok(())
+}
+
 pub fn install_desktop_override() -> Result<()> {
     let src = SYSTEM_DESKTOPS
         .iter()
